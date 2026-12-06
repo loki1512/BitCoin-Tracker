@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bitcoin Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Bitcoin tracker</h1>
+      <p id="status" class="muted">Loading prices…</p>
+    </div>
+    <button id="refresh" type="button" class="btn">Pull price now</button>
+  </header>
+
+  <main class="layout">
+    <section class="panel chart-panel" aria-label="Price chart">
+      <div class="toolbar">
+        <div class="ranges" role="group" aria-label="Visible range">
+          <button type="button" data-days="30">1M</button>
+          <button type="button" data-days="90">3M</button>
+          <button type="button" data-days="180">6M</button>
+          <button type="button" data-days="365">1Y</button>
+          <button type="button" data-days="all">All</button>
+        </div>
+        <label class="field inline">From <input type="date" id="from"></label>
+        <label class="field inline">To <input type="date" id="to"></label>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="chart" tabindex="0"
+                aria-label="Bitcoin price chart. Use left and right arrow keys to move between days."></canvas>
+      </div>
+
+      <ul class="legend" aria-label="Chart legend">
+        <li><span class="glyph peak">▲</span> Peak</li>
+        <li><span class="glyph peak">◆</span> Sustained peak</li>
+        <li><span class="glyph dip">▼</span> Dip</li>
+        <li><span class="glyph dip">◆</span> Sustained dip</li>
+        <li><span class="glyph news">●</span> Has news</li>
+      </ul>
+
+      <details class="detect">
+        <summary>Peak and dip detection</summary>
+        <div class="detect-grid">
+          <label class="field">Window (days each side)
+            <input type="number" id="d-window" min="2" max="60" step="1">
+          </label>
+          <label class="field">Plateau tolerance (%)
+            <input type="number" id="d-tolerance" min="0.1" max="25" step="0.5">
+          </label>
+          <label class="field">Days to count as sustained
+            <input type="number" id="d-sustain" min="2" max="60" step="1">
+          </label>
+        </div>
+        <p class="muted small">A peak or dip is the highest or lowest close within the window. It is sustained when the price stays within the tolerance of that level for at least the chosen number of days. The first and last window of days are not labelled yet.</p>
+      </details>
+    </section>
+
+    <aside class="panel day-panel" aria-label="Selected day">
+      <p id="day-empty" class="empty">Click a point on the chart to open that day. You can add news and copy a research prompt for it.</p>
+
+      <div id="day-body" hidden>
+        <h2 id="day-title"></h2>
+        <p id="day-meta" class="day-meta"></p>
+
+        <h3>News for this day</h3>
+        <ul id="news-list" class="news-list"></ul>
+
+        <form id="news-form" class="news-form">
+          <label class="field">Heading <input id="n-title" required maxlength="300"></label>
+          <label class="field">Link <input id="n-url" type="url" required placeholder="https://"></label>
+          <label class="field">Summary <textarea id="n-summary" rows="3"></textarea></label>
+          <button class="btn" type="submit">Add article</button>
+        </form>
+
+        <details class="bulk">
+          <summary>Add several articles from JSON</summary>
+          <textarea id="bulk-json" rows="6" spellcheck="false"
+            placeholder='[{"title": "Heading", "url": "https://...", "summary": "..."}]'></textarea>
+          <p class="muted small">Paste an array of articles. Items apply to the selected day unless they include their own <code>"date": "YYYY-MM-DD"</code>.</p>
+          <button id="bulk-add" type="button" class="btn">Import articles</button>
+          <p id="bulk-msg" class="small" role="status"></p>
+        </details>
+
+        <h3>LLM prompt for this day</h3>
+        <textarea id="prompt" rows="12" spellcheck="false" aria-label="LLM prompt"></textarea>
+        <div class="row">
+          <button id="copy-prompt" type="button" class="btn">Copy prompt</button>
+          <button id="reset-prompt" type="button" class="btn ghost">Rebuild from template</button>
+        </div>
+
+        <details class="bulk">
+          <summary>Edit the prompt template</summary>
+          <p class="muted small">Placeholders: <code>{date}</code> <code>{price}</code> <code>{change}</code> <code>{signal}</code>. Your template is saved in this browser.</p>
+          <textarea id="template" rows="12" spellcheck="false" aria-label="Prompt template"></textarea>
+          <button id="reset-template" type="button" class="btn ghost">Restore default template</button>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
